@@ -2,14 +2,25 @@
 from tkinter import *
 import os
 import sys
-import vlc
 from pathlib import Path
 import random
 
+try:
+  import vlc
+except (ImportError, OSError) as error:
+  vlc = None
+  VLC_IMPORT_ERROR = error
+else:
+  VLC_IMPORT_ERROR = None
+
 # Initiating VLC
-Instance = vlc.Instance()
-# Initiating VLC Player
-player = Instance.media_player_new()
+if vlc is not None:
+  Instance = vlc.Instance()
+  # Initiating VLC Player
+  player = Instance.media_player_new()
+else:
+  Instance = None
+  player = None
 
 
 
@@ -57,13 +68,16 @@ class MusicPlayer(object):
     scrol_y.config(command=self.playlist.yview)
     self.playlist.pack(fill=BOTH)
     # Changing Directory for fetching Songs
-    os.chdir(str(Path(__file__).parent.absolute())+"\songs\\"+emotionStr+"\\")
+    os.chdir(os.path.join(str(Path(__file__).parent.absolute()), "songs", emotionStr))
     # Fetching Songs
     songtracks = os.listdir()
     self.songtracks = songtracks
     # Inserting Songs into Playlist
     for track in songtracks:
       self.playlist.insert(END,track)
+    if player is None:
+      self.status.set("-VLC unavailable")
+      return
     if(player.is_playing() == 0):
       ranSong = random.choice(self.songtracks)
       self.pos = self.songtracks.index(ranSong)
@@ -74,6 +88,10 @@ class MusicPlayer(object):
       player.play()
   # Defining Play Song Function
   def playsong(self):
+    if player is None:
+      self.status.set("-VLC unavailable")
+      print("VLC is unavailable; cannot play song.")
+      return
     # Displaying Selected Song title
     self.track.set(self.playlist.get(ACTIVE))
     # Displaying Status
@@ -87,13 +105,18 @@ class MusicPlayer(object):
     # Displaying Status
     self.status.set("-Stopped")
     # Stopped Song
-    player.stop()
+    if player is not None:
+      player.stop()
     self.root.destroy()
     os.chdir(str(Path(__file__).parent.absolute()))
     os.system("python emotions.py")
     #quit()
 
   def pausesong(self):
+    if player is None:
+      self.status.set("-VLC unavailable")
+      print("VLC is unavailable; cannot pause song.")
+      return
     # Displaying Status
     self.status.set("-Paused")
     # Paused Song
@@ -105,6 +128,10 @@ class MusicPlayer(object):
     player.pause() """
 
   def nextsong(self):
+    if player is None:
+      self.status.set("-VLC unavailable")
+      print("VLC is unavailable; cannot change song.")
+      return
     i=0
     while i< len(self.songtracks):
       if i == self.pos:
@@ -123,6 +150,10 @@ class MusicPlayer(object):
 
 
   def shufflesong(self):
+    if player is None:
+      self.status.set("-VLC unavailable")
+      print("VLC is unavailable; cannot shuffle songs.")
+      return
     self.status.set("-Shuffle Play")
     song2 =random.choice(self.songtracks)
     self.pos = self.songtracks.index(song2)

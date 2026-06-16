@@ -5,17 +5,21 @@ from tensorflow.keras.layers import Dense, Dropout, Flatten
 from tensorflow.keras.layers import Conv2D
 from tensorflow.keras.layers import MaxPooling2D
 import os
-import vlc
 import time
 from pathlib import Path
 from random import randint
 from subprocess import call
 from tkinter import *
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '4'
+BASE_DIR = Path(__file__).resolve().parent
 
 #music player function
 def music_player(emotion_str):
-    from musicplayer import MusicPlayer
+    try:
+        from musicplayer import MusicPlayer
+    except (ImportError, OSError) as error:
+        print(f"Music player unavailable: {error}")
+        return
     root = Tk()
     print('\nPlaying ' + emotion_str + ' songs')
     MusicPlayer(root,emotion_str)
@@ -42,7 +46,7 @@ model.add(Dropout(0.5))
 model.add(Dense(7, activation='softmax'))
 
 
-model.load_weights('model.h5')
+model.load_weights(BASE_DIR / 'model.h5')
 
 print('\n Welcome to Music Player based on Facial Emotion Recognition \n')
 print('\n Press \'q\' to exit the music player \n')
@@ -53,18 +57,32 @@ cv2.ocl.setUseOpenCL(False)
 emotion_dict = {0: "Angry", 1: "Disgusted", 2: "Fearful", 3: "Happy", 4: "Neutral", 5: "Sad", 6: "Surprised"}
 
 #File to append the emotions
-with open(str(Path.cwd())+"\emotion.txt","w") as emotion_file:
+with open(BASE_DIR / "emotion.txt", "w") as emotion_file:
                 
         # start the webcam feed
-    cap = cv2.VideoCapture(0)
+    cap = None
+    for camera_index in range(6):
+        cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            print(f"Using webcam at index {camera_index}.")
+            break
+        cap.release()
+        cap = None
+    if cap is None:
+        print("Could not open any webcam in indices 0-5.")
+        raise SystemExit(1)
     now = time.time()  ###For calculate seconds of video
     future = now + 10
+    text = "Neutral"
     while True:
         # Find haar cascade to draw bounding box around face
         ret, frame = cap.read()
         if not ret:
             break
-        facecasc = cv2.CascadeClassifier('haarcascade_frontalface_default.xml')
+        facecasc = cv2.CascadeClassifier(str(BASE_DIR / 'haarcascade_frontalface_default.xml'))
+        if facecasc.empty():
+            print("Could not load haar cascade classifier.")
+            break
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         faces = facecasc.detectMultiScale(gray,scaleFactor=1.3, minNeighbors=5)
 
